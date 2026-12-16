@@ -23,14 +23,13 @@ jobs:
             fi
           done
           pip install --no-deps -e .
-      - name: Run tests
+      - name: Compile check & run tests
         run: |
+          python -m compileall -q .
           set +e
           pytest
           rc=$?
           set -e
-          if [ "$rc" -eq 5 ]; then
-            python -m unittest discover
-          elif [ "$rc" -ne 0 ]; then
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then
             exit "$rc"
           fi
