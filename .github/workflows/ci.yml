@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install sibling ULTRST-Armada Python dependencies
+        run: |
+          python -m pip install --upgrade pip pytest
+          mkdir -p ../.deps
+          for repo in GutPY KrnlPY FrnlPY KloksPY FloksPY; do
+            if [ "$repo" != "${GITHUB_REPOSITORY##*/}" ]; then
+              git clone --depth 1 "https://github.com/dinilmusick/${repo}.git" "../.deps/${repo}"
+              pip install --no-deps -e "../.deps/${repo}"
+            fi
+          done
+          pip install --no-deps -e .
+      - name: Run tests
+        run: |
+          set +e
+          pytest
+          rc=$?
+          set -e
+          if [ "$rc" -eq 5 ]; then
+            python -m unittest discover
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
